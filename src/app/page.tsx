@@ -9,7 +9,7 @@ export default function Home() {
     <div className="relative min-h-screen w-full">
       <Image
         src="https://placehold.co/1920x1080.png"
-        data-ai-hint="farming picture"
+        data-ai-hint="farm field"
         alt="Farm background"
         fill
         className="object-cover"
