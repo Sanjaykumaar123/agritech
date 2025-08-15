@@ -43,7 +43,7 @@ const ChatInputSchema = z.object({
 export type ChatInput = z.infer<typeof ChatInputSchema>;
 
 const ChatOutputSchema = z.object({
-  message: z.string(),
+  message: z.any(),
 });
 export type ChatOutput = z.infer<typeof ChatOutputSchema>;
 
@@ -110,7 +110,7 @@ const chatFlow = ai.defineFlow(
     }));
 
     const llm = ai.model('googleai/gemini-pro');
-    const { text } = await llm.chat(history, {
+    const response = await llm.chat(history, {
       tools: [marketDataTool, cropAdvisoryTool, diagnoseTool],
       system: `You are a friendly and helpful farming assistant chatbot for the KisanMitra application.
 - Answer the user's questions about agriculture, crops, government schemes, and best practices.
@@ -121,7 +121,7 @@ const chatFlow = ai.defineFlow(
     });
 
     return {
-      message: text,
+      message: response.history.at(-1),
     };
   }
 );

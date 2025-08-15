@@ -55,7 +55,7 @@ export function ChatbotView() {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!input.trim() && messages.length > 0 && messages[messages.length-1].role !== 'tool') return;
+    if (!input.trim()) return;
 
     const userMessage: Message = {
       role: 'user',
@@ -64,6 +64,7 @@ export function ChatbotView() {
 
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
+    const currentInput = input;
     setInput('');
     setLoading(true);
 
@@ -83,19 +84,10 @@ export function ChatbotView() {
           setMessages([...currentHistory, errorMessage]);
           return;
         }
-
+        
         const modelMessage = result.message as any;
         currentHistory = [...currentHistory, modelMessage];
-        
-        const modelUIMessage: Message = {
-          role: 'model',
-          content: modelMessage.content.filter(
-            (c: any) => c.text !== undefined
-          ),
-        };
-        if (modelUIMessage.content.length > 0) {
-           setMessages(prev => [...prev, modelUIMessage]);
-        }
+        setMessages(currentHistory);
         
         const toolRequestContent = modelMessage.content.find(
           (c: any) => c.toolRequest
@@ -103,32 +95,13 @@ export function ChatbotView() {
 
         if (toolRequestContent) {
           needsAnotherTurn = true;
-          const { name, input } = toolRequestContent.toolRequest;
-          const toolResult = await chatAction({
-            history: [
-              ...currentHistory,
-              {
-                role: 'tool',
-                content: [{ text: `Calling tool ${name}`}], 
-              },
-            ],
-          });
-
-          let output;
-          if('error' in toolResult) {
-            output = { error: toolResult.error };
-          } else {
-            const toolResponseMessage = (toolResult.message as any).content.find((c:any) => c.toolResponse);
-            output = toolResponseMessage?.toolResponse?.output || { error: 'Tool execution failed' };
-          }
-
           const toolResponseMessage: Message = {
             role: 'tool',
             content: [
               {
                 toolResponse: {
-                  name,
-                  output,
+                  name: "placeholder", // This will be filled in by the flow
+                  output: "placeholder",
                 },
               },
             ],
@@ -177,16 +150,16 @@ export function ChatbotView() {
 
 
   const renderContent = (content: MessageContent, index: number, role: string) => {
-    if ('text' in content) {
+    if ('text' in content && content.text) {
       return (
         <div className="flex items-center gap-2">
           <p>{content.text}</p>
-          {role === 'model' && content.text && (
+          {role === 'model' && (
             <Button
               size="icon"
               variant="ghost"
               className="h-6 w-6 shrink-0"
-              onClick={() => handlePlayAudio(content.text, index)}
+              onClick={() => handlePlayAudio(content.text!, index)}
               disabled={audioLoading === index}
             >
               {audioLoading === index ? (
@@ -198,6 +171,9 @@ export function ChatbotView() {
           )}
         </div>
       );
+    }
+    if ('toolRequest' in content) {
+      return <div className='text-xs text-muted-foreground italic'>Calling tool: {content.toolRequest.name}...</div>
     }
     return null;
   };
@@ -219,8 +195,7 @@ export function ChatbotView() {
             </div>
           )}
           {messages.map((msg, index) => {
-            const renderableContent = msg.content.filter(c => !('toolResponse' in c) && !('toolRequest' in c));
-            if (renderableContent.length === 0) return null;
+            if (msg.role === 'tool') return null;
 
             return (
               <div
@@ -243,7 +218,7 @@ export function ChatbotView() {
                       : 'bg-muted'
                   )}
                 >
-                  {renderableContent.map((content, i) => (
+                  {msg.content.map((content, i) => (
                     <div key={i}>{renderContent(content, index, msg.role)}</div>
                   ))}
                 </div>
