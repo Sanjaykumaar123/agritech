@@ -109,7 +109,7 @@ const chatFlow = ai.defineFlow(
       }),
     }));
 
-    const llm = ai.model('googleai/gemini-2.0-flash');
+    const llm = ai.model('googleai/gemini-pro');
     const { text } = await llm.chat(history, {
       tools: [marketDataTool, cropAdvisoryTool, diagnoseTool],
       system: `You are a friendly and helpful farming assistant chatbot for the KisanMitra application.
