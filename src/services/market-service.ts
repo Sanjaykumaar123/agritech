@@ -23,7 +23,7 @@ export type MarketData = {
 };
 
 // In a real application, this would fetch data from an external API.
-// For now, we're using mock data.
+// For now, we're using mock data and randomizing it to simulate real-time changes.
 const MOCK_MARKET_DATA: MarketData = {
   wheat: {
     label: 'Wheat',
@@ -46,6 +46,9 @@ const MOCK_MARKET_DATA: MarketData = {
       { name: 'Kolkata Mandi (West Bengal)', price: 2280 },
       { name: 'Chennai Mandi (Tamil Nadu)', price: 2310 },
       { name: 'Bengaluru Mandi (Karnataka)', price: 2290 },
+      { name: 'Ahmedabad Mandi (Gujarat)', price: 2285 },
+      { name: 'Pune Mandi (Maharashtra)', price: 2295 },
+      { name: 'Hyderabad Mandi (Telangana)', price: 2275 },
     ],
   },
   rice: {
@@ -68,6 +71,8 @@ const MOCK_MARKET_DATA: MarketData = {
       { name: 'Raipur Mandi (Chhattisgarh)', price: 3545 },
       { name: 'Bhubaneswar Mandi (Odisha)', price: 3565 },
       { name: 'Guwahati Mandi (Assam)', price: 3590 },
+      { name: 'Lucknow Mandi (Uttar Pradesh)', price: 3530 },
+      { name: 'Mumbai Mandi (Maharashtra)', price: 3610 },
     ],
   },
   cotton: {
@@ -90,6 +95,8 @@ const MOCK_MARKET_DATA: MarketData = {
       { name: 'Indore Mandi (Madhya Pradesh)', price: 7080 },
       { name: 'Hisar Mandi (Haryana)', price: 7090 },
       { name: 'Adilabad Mandi (Telangana)', price: 7160 },
+      { name: 'Rajkot Mandi (Gujarat)', price: 7210 },
+      { name: 'Aurangabad Mandi (Maharashtra)', price: 7140 },
     ],
   },
   sugarcane: {
@@ -104,20 +111,45 @@ const MOCK_MARKET_DATA: MarketData = {
       { date: '2023-11-07', price: 325 },
     ],
     markets: [
-        { name: 'Muzaffarnagar Mandi (Uttar Pradesh)', price: 325 },
-        { name: 'Kolhapur Mandi (Maharashtra)', price: 330 },
-        { name: 'Belagavi Mandi (Karnataka)', price: 320 },
-        { name: 'Mandya Mandi (Karnataka)', price: 318 },
-        { name: 'Erode Mandi (Tamil Nadu)', price: 315 },
-        { name: 'Ludhiana Mandi (Punjab)', price: 328 },
-    ]
-  }
+      { name: 'Muzaffarnagar Mandi (Uttar Pradesh)', price: 325 },
+      { name: 'Kolhapur Mandi (Maharashtra)', price: 330 },
+      { name: 'Belagavi Mandi (Karnataka)', price: 320 },
+      { name: 'Mandya Mandi (Karnataka)', price: 318 },
+      { name: 'Erode Mandi (Tamil Nadu)', price: 315 },
+      { name: 'Ludhiana Mandi (Punjab)', price: 328 },
+      { name: 'Meerut Mandi (Uttar Pradesh)', price: 326 },
+      { name: 'Pune Mandi (Maharashtra)', price: 332 },
+    ],
+  },
 };
 
+/**
+ * Generates a random fluctuation for a given price.
+ * @param price The base price.
+ * @returns The price with a small random fluctuation.
+ */
+function fluctuate(price: number): number {
+  const percentage = (Math.random() - 0.5) * 0.02; // Fluctuate by +/- 1%
+  return Math.round(price * (1 + percentage));
+}
 
 export class MarketService {
   static async getMarketData(): Promise<MarketData> {
-    // Simulate an API call
-    return Promise.resolve(MOCK_MARKET_DATA);
+    // Simulate real-time data by applying fluctuations to the mock data.
+    const realTimeData = JSON.parse(JSON.stringify(MOCK_MARKET_DATA)); // Deep copy
+
+    for (const crop in realTimeData) {
+      // Fluctuate historical prices
+      realTimeData[crop].prices.forEach((pricePoint: MarketPrice) => {
+        pricePoint.price = fluctuate(pricePoint.price);
+      });
+
+      // Fluctuate current market prices
+      realTimeData[crop].markets.forEach((market: MarketInfo) => {
+        market.price = fluctuate(market.price);
+      });
+    }
+
+    return Promise.resolve(realTimeData);
   }
 }
