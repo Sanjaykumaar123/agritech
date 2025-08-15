@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Leaf,
   LineChart,
+  MessageCircle,
 } from 'lucide-react';
 
 export const navLinks = [
@@ -16,4 +17,5 @@ export const navLinks = [
   },
   { href: '/dashboard/advisory', label: 'Crop Advisory', icon: BookUser },
   { href: '/dashboard/schemes', label: 'Govt. Schemes', icon: Award },
+  { href: '/dashboard/chatbot', label: 'AI Assistant', icon: MessageCircle },
 ];

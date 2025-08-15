@@ -15,6 +15,7 @@ import {
   type NavigateVoiceOutput,
 } from '@/ai/flows/voice-navigation';
 import { getMarketData, type MarketDataOutput } from '@/ai/flows/get-market-data';
+import { chat, type ChatInput, type ChatOutput } from '@/ai/flows/chatbot';
 
 function fileToGenerativePart(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -74,6 +75,17 @@ export async function getMarketDataAction(): Promise<
 > {
   try {
     const result = await getMarketData();
+    return result;
+  } catch (e: any) {
+    return { error: e.message || 'An unknown error occurred.' };
+  }
+}
+
+export async function chatAction(
+  input: ChatInput
+): Promise<ChatOutput | { error: string }> {
+  try {
+    const result = await chat(input);
     return result;
   } catch (e: any) {
     return { error: e.message || 'An unknown error occurred.' };
