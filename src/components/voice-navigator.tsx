@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Mic, Loader2, Send, Bot, AlertTriangle, X } from 'lucide-react';
+import { Mic, Loader2, Send, Bot, AlertTriangle, X, MicOff } from 'lucide-react';
 
 import { Button } from './ui/button';
 import {
@@ -21,16 +21,68 @@ export function VoiceNavigator() {
   const [isOpen, setIsOpen] = useState(false);
   const [command, setCommand] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToast();
+  const recognitionRef = useRef<any>(null);
 
-  const handleCommandSubmit = async () => {
-    if (!command.trim()) return;
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast({
+        variant: 'destructive',
+        title: 'Voice Recognition Not Supported',
+        description: 'Your browser does not support speech recognition.',
+      });
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setCommand(transcript);
+      handleCommandSubmit(transcript);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      toast({
+        variant: 'destructive',
+        title: 'Voice Recognition Error',
+        description:
+          event.error === 'not-allowed'
+            ? 'Microphone access denied.'
+            : 'An error occurred during speech recognition.',
+      });
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+  }, [toast]);
+
+  const handleCommandSubmit = async (text?: string) => {
+    const finalCommand = text || command;
+    if (!finalCommand.trim()) return;
     setLoading(true);
 
     const result = await getVoiceNavigationAction({
-      voiceCommand: command,
+      voiceCommand: finalCommand,
       currentScreen: pathname,
     });
 
@@ -46,7 +98,6 @@ export function VoiceNavigator() {
           ? result.targetScreen
           : `/dashboard/${result.targetScreen}`;
 
-        // A simple map to handle variations
         const pathMap: { [key: string]: string } = {
           '/dashboard/diagnose': '/dashboard/diagnose',
           '/dashboard/disease': '/dashboard/diagnose',
@@ -78,6 +129,15 @@ export function VoiceNavigator() {
     setCommand('');
     setLoading(false);
   };
+  
+  const toggleListening = () => {
+    if (!recognitionRef.current) return;
+    if (isListening) {
+      recognitionRef.current.stop();
+    } else {
+      recognitionRef.current.start();
+    }
+  };
 
   return (
     <>
@@ -101,17 +161,29 @@ export function VoiceNavigator() {
           </DialogHeader>
           <div className="flex items-center gap-2">
             <Input
-              placeholder="Type your command..."
+              placeholder={isListening ? 'Listening...' : 'Type your command...'}
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleCommandSubmit();
               }}
-              disabled={loading}
+              disabled={loading || isListening}
             />
+             <Button
+              size="icon"
+              onClick={toggleListening}
+              disabled={loading}
+              variant={isListening ? 'destructive' : 'default'}
+            >
+              {isListening ? (
+                <MicOff className="h-4 w-4" />
+              ) : (
+                <Mic className="h-4 w-4" />
+              )}
+            </Button>
             <Button
               size="icon"
-              onClick={handleCommandSubmit}
+              onClick={() => handleCommandSubmit()}
               disabled={loading || !command.trim()}
             >
               {loading ? (
