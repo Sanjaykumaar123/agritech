@@ -11,7 +11,7 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col items-center justify-center p-4">
       <div className="absolute inset-0 z-0">
         <Image
-  
+          src="https://placehold.co/1920x1080.png"
           alt="Lush green fields"
           fill
           className="object-cover"

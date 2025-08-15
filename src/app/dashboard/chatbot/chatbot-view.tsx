@@ -69,46 +69,19 @@ export function ChatbotView() {
     setLoading(true);
 
     try {
-      let currentHistory = newMessages;
-      let needsAnotherTurn = true;
-      
-      while(needsAnotherTurn) {
-        needsAnotherTurn = false;
-        const result = await chatAction({ history: currentHistory });
+      const result = await chatAction({ history: newMessages });
 
-        if ('error' in result) {
-          const errorMessage: Message = {
-            role: 'model',
-            content: [{ text: `Error: ${result.error}` }],
-          };
-          setMessages([...currentHistory, errorMessage]);
-          return;
-        }
-        
-        const modelMessage = result.message as any;
-        currentHistory = [...currentHistory, modelMessage];
-        setMessages(currentHistory);
-        
-        const toolRequestContent = modelMessage.content.find(
-          (c: any) => c.toolRequest
-        );
-
-        if (toolRequestContent) {
-          needsAnotherTurn = true;
-          const toolResponseMessage: Message = {
-            role: 'tool',
-            content: [
-              {
-                toolResponse: {
-                  name: "placeholder", // This will be filled in by the flow
-                  output: "placeholder",
-                },
-              },
-            ],
-          };
-          currentHistory = [...currentHistory, toolResponseMessage];
-        }
+      if ('error' in result) {
+        const errorMessage: Message = {
+          role: 'model',
+          content: [{ text: `Error: ${result.error}` }],
+        };
+        setMessages([...newMessages, errorMessage]);
+        return;
       }
+      
+      const modelMessage = result.message as Message;
+      setMessages([...newMessages, modelMessage]);
 
     } catch (error) {
       const errorMessage: Message = {
@@ -175,6 +148,9 @@ export function ChatbotView() {
     if ('toolRequest' in content) {
       return <div className='text-xs text-muted-foreground italic'>Calling tool: {content.toolRequest.name}...</div>
     }
+    if ('toolResponse' in content) {
+      return <div className='text-xs text-muted-foreground italic'>Tool {content.toolResponse.name} returned.</div>
+    }
     return null;
   };
 
@@ -195,8 +171,6 @@ export function ChatbotView() {
             </div>
           )}
           {messages.map((msg, index) => {
-            if (msg.role === 'tool') return null;
-
             return (
               <div
                 key={index}
