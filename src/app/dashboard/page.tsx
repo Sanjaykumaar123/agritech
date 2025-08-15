@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { navLinks } from '@/lib/nav-links';
 import Link from 'next/link';
@@ -7,9 +6,7 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-headline text-3xl font-bold">
-          Welcome, Farmer!
-        </h1>
+        <h1 className="font-headline text-3xl font-bold">Welcome, Farmer!</h1>
         <p className="text-muted-foreground">
           Here's your farm's command center. Access tools and insights to help
           you grow.

@@ -3,8 +3,8 @@ import { Leaf } from 'lucide-react';
 export function Logo() {
   return (
     <div className="flex items-center gap-2">
-      <Leaf className="h-8 w-8 text-primary" />
-      <h1 className="text-2xl font-bold font-headline text-primary-foreground dark:text-primary">
+      <Leaf className="h-8 w-8 text-accent" />
+      <h1 className="text-2xl font-bold font-headline text-white drop-shadow-md">
         KisanMitra
       </h1>
     </div>
