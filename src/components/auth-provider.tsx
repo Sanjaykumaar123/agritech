@@ -24,17 +24,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !user && pathname.startsWith('/dashboard')) {
+    if (loading) return; // Do nothing while loading
+
+    const isAuthPage = pathname === '/';
+    const isDashboardPage = pathname.startsWith('/dashboard');
+
+    if (!user && isDashboardPage) {
       router.push('/');
+    }
+    if (user && isAuthPage) {
+      router.push('/dashboard');
     }
   }, [user, loading, router, pathname]);
 
-  if (loading && pathname.startsWith('/dashboard')) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
+  if (loading && !pathname.startsWith('/dashboard')) {
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <p className="mt-4 text-muted-foreground">Loading...</p>
+        </div>
+      );
   }
 
   return (

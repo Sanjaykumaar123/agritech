@@ -6,10 +6,7 @@ import { Logo } from '@/components/logo';
 import Image from 'next/image';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/components/auth-provider';
 
 function GoogleIcon() {
   return (
@@ -23,8 +20,7 @@ function GoogleIcon() {
 }
 
 export default function Home() {
-  const [user, loading] = useAuthState(auth);
-  const router = useRouter();
+  const { user, loading } = useAuth();
 
   const handleSignIn = async () => {
     const provider = new GoogleAuthProvider();
@@ -35,23 +31,9 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    if (user) {
-      router.push('/dashboard');
-    }
-  }, [user, router]);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-muted-foreground">Loading...</p>
-      </div>
-    );
-  }
-
-  if (user) {
-    return null; // or a redirect component
+  if (loading || user) {
+    // AuthProvider will handle redirection, just show a loader
+    return null;
   }
   
   return (
