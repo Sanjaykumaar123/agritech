@@ -10,7 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { Message, Part } from 'genkit/experimental/ai';
+import { Message, Part } from '@genkit-ai/googleai';
 
 const HistoryMessageSchema = z.object({
   role: z.enum(['user', 'model']),
@@ -43,16 +43,16 @@ const chatFlow = ai.defineFlow(
     // so we need to map it.
     const history = input.history.map((msg) => {
       const parts: Part[] = msg.content.map((c) => ({ text: c.text }));
-      return new Message(msg.role, parts);
+      return new Message({role: msg.role, content: parts});
     });
 
     const llm = ai.model('googleai/gemini-2.0-flash');
-    const response = await llm.chat(history, {
+    const { text } = await llm.chat(history, {
       system: `You are a friendly and helpful farming assistant chatbot for the KisanMitra application. Answer the user's questions about agriculture, crops, government schemes, and best practices. Be concise and easy to understand for a rural audience.`,
     });
 
     return {
-      message: response.text,
+      message: text,
     };
   }
 );
