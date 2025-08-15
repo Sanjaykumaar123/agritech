@@ -1,3 +1,4 @@
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
@@ -14,7 +15,7 @@ export default function Home() {
           alt="Lush green fields"
           fill
           className="object-cover"
-          data-ai-hint="tea plantation"
+          data-ai-hint="wheat farm"
         />
         <div className="absolute inset-0 bg-black/30" />
       </div>
