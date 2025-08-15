@@ -1,16 +1,26 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Loader2, Send, User, Sparkles } from 'lucide-react';
+import { Bot, Loader2, Send, User, Sparkles, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { chatAction } from '@/lib/actions';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+
+type MessageContent =
+  | { text: string }
+  | {
+      toolRequest: { name: string; input: any };
+    }
+  | {
+      toolResponse: { name: string; output: any };
+    };
 
 type Message = {
-  role: 'user' | 'model';
-  content: { text: string }[];
+  role: 'user' | 'model' | 'tool';
+  content: MessageContent[];
 };
 
 export function ChatbotView() {
@@ -20,47 +30,120 @@ export function ChatbotView() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
-    if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTo({
-        top: scrollAreaRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    }
+    setTimeout(() => {
+      if (scrollAreaRef.current) {
+        const viewport = scrollAreaRef.current.querySelector(
+          '[data-radix-scroll-area-viewport]'
+        );
+        if (viewport) {
+          viewport.scrollTo({
+            top: viewport.scrollHeight,
+            behavior: 'smooth',
+          });
+        }
+      }
+    }, 100);
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!input.trim() && messages.length > 0 && messages[messages.length-1].role !== 'tool') return;
 
     const userMessage: Message = {
       role: 'user',
       content: [{ text: input }],
     };
 
+    // Add user message to UI
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
     setLoading(true);
 
     try {
-      const result = await chatAction({ history: newMessages });
-      if ('error' in result) {
-        const errorMessage: Message = {
+      let currentHistory = newMessages;
+      let needsAnotherTurn = true;
+      
+      while(needsAnotherTurn) {
+        needsAnotherTurn = false;
+        const result = await chatAction({ history: currentHistory });
+
+        if ('error' in result) {
+          const errorMessage: Message = {
+            role: 'model',
+            content: [{ text: `Error: ${result.error}` }],
+          };
+          setMessages([...currentHistory, errorMessage]);
+          return;
+        }
+
+        const modelMessage = result.message as any;
+
+        // Add the pure model response to history for the next turn
+        currentHistory = [...currentHistory, modelMessage];
+        
+        // Update UI with model's message part
+        const modelUIMessage: Message = {
           role: 'model',
-          content: [{ text: `Error: ${result.error}` }],
+          content: modelMessage.content.filter(
+            (c: any) => c.text !== undefined
+          ),
         };
-        setMessages([...newMessages, errorMessage]);
-      } else {
-        const modelMessage: Message = {
-          role: 'model',
-          content: [{ text: result.message }],
-        };
-        setMessages([...newMessages, modelMessage]);
+        if (modelUIMessage.content.length > 0) {
+           setMessages(prev => [...prev, modelUIMessage]);
+        }
+        
+        // Check if there's a tool request
+        const toolRequestContent = modelMessage.content.find(
+          (c: any) => c.toolRequest
+        );
+
+        if (toolRequestContent) {
+          needsAnotherTurn = true;
+          const { name, input } = toolRequestContent.toolRequest;
+
+          // Call the backend action that corresponds to the tool name
+          // In this simplified example, we assume `chatAction` can handle it
+          // In a real app, you might have separate actions for each tool
+          const toolResult = await chatAction({
+            history: [
+              ...currentHistory,
+              {
+                role: 'tool',
+                content: [{ text: `Calling tool ${name}`}], // Placeholder
+              },
+            ],
+          });
+
+          let output;
+          if('error' in toolResult) {
+            output = { error: toolResult.error };
+          } else {
+            // Find the tool response in the new history
+            const toolResponseMessage = (toolResult.message as any).content.find((c:any) => c.toolResponse);
+            output = toolResponseMessage?.toolResponse?.output || { error: 'Tool execution failed' };
+          }
+
+          const toolResponseMessage: Message = {
+            role: 'tool',
+            content: [
+              {
+                toolResponse: {
+                  name,
+                  output,
+                },
+              },
+            ],
+          };
+          currentHistory = [...currentHistory, toolResponseMessage];
+        }
       }
+
+
     } catch (error) {
       const errorMessage: Message = {
         role: 'model',
@@ -72,47 +155,80 @@ export function ChatbotView() {
     }
   };
 
+  const renderContent = (content: MessageContent) => {
+    if ('text' in content) {
+      return <p>{content.text}</p>;
+    }
+    if ('toolRequest' in content) {
+      return (
+        <div className="text-xs text-muted-foreground p-2 bg-background/50 rounded-md">
+          <p>
+            Calling tool: <strong>{content.toolRequest.name}</strong>
+          </p>
+          <pre className="mt-1 text-xs">
+            {JSON.stringify(content.toolRequest.input, null, 2)}
+          </pre>
+        </div>
+      );
+    }
+    // We don't render tool responses directly
+    return null;
+  };
+
   return (
     <div className="flex flex-col h-full bg-card border rounded-lg">
       <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
         <div className="space-y-6">
           {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
+             <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground p-8">
                <Sparkles className="h-16 w-16 mb-4 text-primary" />
-               <h2 className="text-2xl font-bold font-headline mb-2">AI Assistant</h2>
-               <p>Ask me anything! For example: "How to improve soil quality?" or "Tell me about the PM-KISAN scheme."</p>
+               <h2 className="text-2xl font-bold font-headline mb-2">Upgraded AI Assistant</h2>
+               <p className='mb-4'>I can now use tools to help you better! For example, try asking:</p>
+               <div className='flex flex-col gap-2 text-left text-sm'>
+                  <p>"What is the current price of Wheat in Delhi?"</p>
+                  <p>"Give me advice for growing cotton in Punjab with sunny weather."</p>
+                  <p>"How do I check my plant for diseases?"</p>
+               </div>
             </div>
           )}
-          {messages.map((msg, index) => (
-            <div
-              key={index}
-              className={cn(
-                'flex items-start gap-4',
-                msg.role === 'user' ? 'justify-end' : ''
-              )}
-            >
-              {msg.role === 'model' && (
-                <div className="p-2 rounded-full bg-primary/10 text-primary">
-                  <Bot />
-                </div>
-              )}
+          {messages.map((msg, index) => {
+            // Filter out tool responses from being directly rendered
+            const renderableContent = msg.content.filter(c => !('toolResponse' in c));
+            if (renderableContent.length === 0 && msg.role !== 'user') return null;
+
+            return (
               <div
+                key={index}
                 className={cn(
-                  'max-w-prose p-3 rounded-lg',
-                  msg.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-muted'
+                  'flex items-start gap-4',
+                  msg.role === 'user' ? 'justify-end' : ''
                 )}
               >
-                <p>{msg.content[0].text}</p>
-              </div>
-              {msg.role === 'user' && (
-                <div className="p-2 rounded-full bg-accent/20 text-accent-foreground">
-                  <User />
+                {msg.role === 'model' && (
+                  <div className="p-2 rounded-full bg-primary/10 text-primary">
+                    <Bot />
+                  </div>
+                )}
+                <div
+                  className={cn(
+                    'max-w-prose p-3 rounded-lg flex flex-col gap-2',
+                    msg.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted'
+                  )}
+                >
+                  {renderableContent.map((content, i) => (
+                    <div key={i}>{renderContent(content)}</div>
+                  ))}
                 </div>
-              )}
-            </div>
-          ))}
+                {msg.role === 'user' && (
+                  <div className="p-2 rounded-full bg-accent/20 text-accent-foreground">
+                    <User />
+                  </div>
+                )}
+              </div>
+            )
+          })}
           {loading && (
             <div className="flex items-start gap-4">
               <div className="p-2 rounded-full bg-primary/10 text-primary">
@@ -130,7 +246,7 @@ export function ChatbotView() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your message..."
+            placeholder="Ask the AI assistant..."
             disabled={loading}
           />
           <Button type="submit" disabled={loading || !input.trim()}>

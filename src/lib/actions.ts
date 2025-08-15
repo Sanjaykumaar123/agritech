@@ -85,9 +85,42 @@ export async function chatAction(
   input: ChatInput
 ): Promise<ChatOutput | { error: string }> {
   try {
+    // This is a bit of a hack for the workshop to avoid re-implementing the tool handling on the client.
+    // In a real app, the client would orchestrate the tool calls.
+    const lastMessage = input.history[input.history.length - 1];
+    if (lastMessage.role === 'tool') {
+       const toolRequest = input.history[input.history.length - 2]?.content.find(c => c.toolRequest) as any;
+       if (toolRequest) {
+         const toolName = toolRequest.toolRequest.name;
+         const toolInput = toolRequest.toolRequest.input;
+         let toolOutput;
+         try {
+          if (toolName === 'getMarketData') {
+            toolOutput = await getMarketData();
+          } else if (toolName === 'getCropAdvisory') {
+            toolOutput = await getCropAdvisory(toolInput);
+          } else if (toolName === 'diagnoseCropDisease') {
+             toolOutput = "Please go to the Disease Diagnosis page to upload an image.";
+          } else {
+            throw new Error(`Unknown tool: ${toolName}`);
+          }
+           input.history[input.history.length - 1] = {
+             role: 'tool',
+             content: [{ toolResponse: { name: toolName, output: toolOutput } }],
+           };
+         } catch(e: any) {
+            input.history[input.history.length - 1] = {
+             role: 'tool',
+             content: [{ toolResponse: { name: toolName, output: { error: e.message } } }],
+           };
+         }
+       }
+    }
     const result = await chat(input);
-    return result;
+    // Genkit v1 returns the full message history including the response, so we extract it.
+    return { message: (result as any).history.at(-1) };
   } catch (e: any) {
+    console.error(e);
     return { error: e.message || 'An unknown error occurred.' };
   }
 }
