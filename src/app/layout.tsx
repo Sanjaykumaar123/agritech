@@ -2,7 +2,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
-import { AuthProvider } from '@/components/auth-provider';
 
 export const metadata: Metadata = {
   title: 'KisanMitra',
@@ -28,16 +27,13 @@ export default function RootLayout({
           rel="stylesheet"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@6..72,400;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@700&display=swap"
           rel="stylesheet"
         />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
-          {children}
-          <Toaster />
-        </AuthProvider>
+        {children}
+        <Toaster />
       </body>
     </html>
   );
-}

@@ -1,19 +1,14 @@
 
-'use client';
-
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { navLinks } from '@/lib/nav-links';
 import Link from 'next/link';
-import { useAuth } from '@/components/auth-provider';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
-
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-headline text-3xl font-bold">
-          Welcome, {user?.displayName?.split(' ')[0] || 'Farmer'}!
+          Welcome, Farmer!
         </h1>
         <p className="text-muted-foreground">
           Here's your farm's command center. Access tools and insights to help
