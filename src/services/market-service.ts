@@ -40,9 +40,12 @@ const MOCK_MARKET_DATA: MarketData = {
       { name: 'Delhi Mandi (Delhi)', price: 2260 },
       { name: 'Mumbai Mandi (Maharashtra)', price: 2300 },
       { name: 'Jaipur Mandi (Rajasthan)', price: 2240 },
-      { name: 'Lucknow Mandi (UP)', price: 2255 },
-      { name: 'Bhopal Mandi (MP)', price: 2235 },
+      { name: 'Lucknow Mandi (Uttar Pradesh)', price: 2255 },
+      { name: 'Bhopal Mandi (Madhya Pradesh)', price: 2235 },
       { name: 'Chandigarh Mandi (Punjab)', price: 2270 },
+      { name: 'Kolkata Mandi (West Bengal)', price: 2280 },
+      { name: 'Chennai Mandi (Tamil Nadu)', price: 2310 },
+      { name: 'Bengaluru Mandi (Karnataka)', price: 2290 },
     ],
   },
   rice: {
@@ -57,12 +60,14 @@ const MOCK_MARKET_DATA: MarketData = {
       { date: '2023-11-07', price: 3575 },
     ],
     markets: [
-      { name: 'Kolkata Mandi (WB)', price: 3575 },
-      { name: 'Chennai Mandi (TN)', price: 3600 },
+      { name: 'Kolkata Mandi (West Bengal)', price: 3575 },
+      { name: 'Chennai Mandi (Tamil Nadu)', price: 3600 },
       { name: 'Hyderabad Mandi (Telangana)', price: 3550 },
-      { name: 'Vijayawada Mandi (AP)', price: 3580 },
+      { name: 'Vijayawada Mandi (Andhra Pradesh)', price: 3580 },
       { name: 'Patna Mandi (Bihar)', price: 3525 },
       { name: 'Raipur Mandi (Chhattisgarh)', price: 3545 },
+      { name: 'Bhubaneswar Mandi (Odisha)', price: 3565 },
+      { name: 'Guwahati Mandi (Assam)', price: 3590 },
     ],
   },
   cotton: {
@@ -72,7 +77,7 @@ const MOCK_MARKET_DATA: MarketData = {
       { date: '2023-11-02', price: 7050 },
       { date: '2023-11-03', price: 7020 },
       { date: '2023-11-04', price: 7100 },
-      { date: '2023-11-05, price: 7120 },
+      { date: '2023-11-05', price: 7120 },
       { date: '2023-11-06', price: 7110 },
       { date: '2023-11-07', price: 7150 },
     ],
@@ -80,11 +85,33 @@ const MOCK_MARKET_DATA: MarketData = {
       { name: 'Nagpur Mandi (Maharashtra)', price: 7150 },
       { name: 'Ahmedabad Mandi (Gujarat)', price: 7200 },
       { name: 'Ludhiana Mandi (Punjab)', price: 7100 },
-      { name: 'Guntur Mandi (AP)', price: 7180 },
+      { name: 'Guntur Mandi (Andhra Pradesh)', price: 7180 },
       { name: 'Hubli Mandi (Karnataka)', price: 7125 },
-      { name: 'Indore Mandi (MP)', price: 7080 },
+      { name: 'Indore Mandi (Madhya Pradesh)', price: 7080 },
+      { name: 'Hisar Mandi (Haryana)', price: 7090 },
+      { name: 'Adilabad Mandi (Telangana)', price: 7160 },
     ],
   },
+  sugarcane: {
+    label: 'Sugarcane',
+    prices: [
+      { date: '2023-11-01', price: 315 },
+      { date: '2023-11-02', price: 318 },
+      { date: '2023-11-03', price: 316 },
+      { date: '2023-11-04', price: 320 },
+      { date: '2023-11-05', price: 322 },
+      { date: '2023-11-06', price: 321 },
+      { date: '2023-11-07', price: 325 },
+    ],
+    markets: [
+        { name: 'Muzaffarnagar Mandi (Uttar Pradesh)', price: 325 },
+        { name: 'Kolhapur Mandi (Maharashtra)', price: 330 },
+        { name: 'Belagavi Mandi (Karnataka)', price: 320 },
+        { name: 'Mandya Mandi (Karnataka)', price: 318 },
+        { name: 'Erode Mandi (Tamil Nadu)', price: 315 },
+        { name: 'Ludhiana Mandi (Punjab)', price: 328 },
+    ]
+  }
 };
 
 
