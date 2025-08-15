@@ -4,7 +4,7 @@
 import { auth } from '@/lib/firebase';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, createContext, useContext } from 'react';
+import { useEffect, createContext, useContext, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { Loader2 } from 'lucide-react';
 
@@ -18,7 +18,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
 });
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, loading] = useAuthState(auth);
   const router = useRouter();
   const pathname = usePathname();
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, loading, router, pathname]);
 
-  if (loading) {
+  if (loading && pathname.startsWith('/dashboard')) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
