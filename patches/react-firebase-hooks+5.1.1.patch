@@ -1,0 +1,143 @@
+diff --git a/node_modules/react-firebase-hooks/auth/dist/index.mjs b/node_modules/react-firebase-hooks/auth/dist/index.mjs
+index 28ac582..5313926 100644
+--- a/node_modules/react-firebase-hooks/auth/dist/index.mjs
++++ b/node_modules/react-firebase-hooks/auth/dist/index.mjs
+@@ -1,5 +1,5 @@
+-import { onAuthStateChanged, sendEmailVerification, createUserWithEmailAndPassword, sendPasswordResetEmail, sendSignInLinkToEmail, signInWithEmailAndPassword, signInWithEmailLink, FacebookAuthProvider, GithubAuthProvider, GoogleAuthProvider, TwitterAuthProvider, OAuthProvider, signInWithPopup, updateEmail, updatePassword, updateProfile, verifyBeforeUpdateEmail, onIdTokenChanged } from 'firebase/auth';
+-import { useMemo, useReducer, useCallback, useEffect, useState } from 'react';
++import { onAuthStateChanged, sendEmailVerification, createUserWithEmailAndPassword, sendPasswordResetEmail, sendSignInLinkToEmail, signInWithEmailAndPassword, signInWithEmailLink, FacebookAuthProvider, GithubAuthProvider, GoogleAuthProvider, TwitterAuthProvider, OAuthProvider, signInWithPopup, updateEmail, updatePassword, updateProfile, onIdTokenChanged } from 'firebase/auth';
++import { useMemo, useReducer, useCallback, useEffect, useState, version } from 'react';
+ 
+ /*! *****************************************************************************
+ Copyright (c) Microsoft Corporation.
+@@ -522,7 +522,7 @@
+     const _updateEmail = useCallback(async (email, actionCodeSettings) => {
+         setError(undefined);
+         try {
+-            await updateEmail(user, email, actionCodeSettings);
++            await updateEmail(user, email);
+             setValue(true);
+             return true;
+         }
+@@ -586,16 +586,6 @@
+     return [updateProfile, updating, error];
+ };
+ 
+-const useVerifyBeforeUpdateEmail = (auth) => {
+-    const [error, setError] = useState();
+-    const [loading, setLoading] = useState(false);
+-    const [value, setValue] = useState();
+-    const verify = useCallback(async (email, actionCodeSettings) => {
+-        setLoading(true);
+-    });
+-    return [verify, loading, error];
+-};
+-
+ const useIdToken = (user) => {
+     const [error, setError] = useState();
+     const [loading, setLoading] = useState(true);
+@@ -628,4 +618,4 @@
+     return [user, loading, error];
+ };
+ 
+-export { useAuthState, useCreateUserWithEmailAndPassword, useIdToken, useIdTokenResult, useSendEmailVerification, useSendPasswordResetEmail, useSendSignInLinkToEmail, useSignInWithApple, useSignInWithEmailAndPassword, useSignInWithEmailLink, useSignInWithFacebook, useSignInWithGithub, useSignInWithGoogle, useSignInWithMicrosoft, useSignInWithTwitter, useSignInWithYahoo, useUpdateEmail, useUpdatePassword, useUpdateProfile, useVerifyBeforeUpdateEmail };
++export { useAuthState, useCreateUserWithEmailAndPassword, useIdToken, useIdTokenResult, useSendEmailVerification, useSendPasswordResetEmail, useSendSignInLinkToEmail, useSignInWithApple, useSignInWithEmailAndPassword, useSignInWithEmailLink, useSignInWithFacebook, useSignInWithGithub, useSignInWithGoogle, useSignInWithMicrosoft, useSignInWithTwitter, useSignInWithYahoo, useUpdateEmail, useUpdatePassword, useUpdateProfile };
+diff --git a/node_modules/react-firebase-hooks/auth/dist/index.d.ts b/node_modules/react-firebase-hooks/auth/dist/index.d.ts
+index b942d54..35d03a1 100644
+--- a/node_modules/react-firebase-hooks/auth/dist/index.d.ts
++++ b/node_modules/react-firebase-hooks/auth/dist/index.d.ts
+@@ -7,7 +7,7 @@
+ export declare const useSignInWithEmailAndPassword: (auth: Auth) => readonly [SignInWithEmailAndPasswordHook, UserCredential | undefined, boolean, Error | undefined];
+ declare type SignInWithPopupHook = (provider: AuthProvider, scopes?: string[], customOAuthParameters?: {
+     [key: string]: string;
+-}) => Promise<UserCredential | undefined>;
++}) => Promise<UserCredential | undefined | void>;
+ export declare const useSignInWithPopup: (auth: Auth) => readonly [SignInWithPopupHook, UserCredential | undefined, boolean, Error | undefined];
+ export declare const useSignInWithApple: (auth: Auth, scopes?: string[], customOAuthParameters?: {
+     [key: string]: string;
+@@ -40,10 +40,6 @@
+     (profile: {
+     displayName?: string | null;
+     photoURL?: string | null;
+-}) => Promise<void>, boolean, Error | undefined];
+-export declare const useVerifyBeforeUpdateEmail: (auth: Auth) => readonly [(email: string, actionCodeSettings?: ActionCodeSettings | undefined) => Promise<void>, boolean, Error | undefined];
+-declare type SendSignInLinkToEmailResult = boolean;
+-declare type SendSignInLinkToEmailHook = (email: string, actionCodeSettings?: ActionCodeSettings) => Promise<SendSignInLinkToEmailResult>;
+-export declare const useSendSignInLinkToEmail: (auth: Auth) => readonly [SendSignInLinkToEmailHook, boolean, Error | undefined];
+-export declare const useSignInWithEmailLink: (auth: Auth, actionCodeSettings?: ActionCodeSettings | undefined) => readonly [(email: string, emailLink?: string) => Promise<UserCredential | undefined>, UserCredential | undefined, boolean, Error | undefined];
++}) => Promise<void | boolean>, boolean, Error | undefined];
+ export {};
++export declare const useSendSignInLinkToEmail: (auth: Auth) => readonly [((email: string, actionCodeSettings?: ActionCodeSettings | undefined) => Promise<boolean | void>) | ((email: string, actionCodeSettings?: ActionCodeSettings | undefined) => Promise<boolean>), boolean, Error | undefined];
++export declare const useSignInWithEmailLink: (auth: Auth, actionCodeSettings?: ActionCodeSettings | undefined) => readonly [((email: string, emailLink?: string | undefined) => Promise<UserCredential | undefined | void>) | ((email: string, emailLink?: string | undefined) => Promise<UserCredential | undefined>), UserCredential | undefined, boolean, Error | undefined];
+diff --git a/node_modules/react-firebase-hooks/auth/dist/main.js b/node_modules/react-firebase-hooks/auth/dist/main.js
+index 455f524..2f2070f 100644
+--- a/node_modules/react-firebase-hooks/auth/dist/main.js
++++ b/node_modules/react-firebase-hooks/auth/dist/main.js
+@@ -1,7 +1,7 @@
+ 'use strict';
+ 
+ Object.defineProperty(exports, '__esModule', { value: true });
+ 
+-var auth = require('firebase/auth');
+ var react = require('react');
++var auth = require('firebase/auth');
+ 
+ /*! *****************************************************************************
+ Copyright (c) Microsoft Corporation.
+@@ -512,7 +512,7 @@
+     const _updateEmail = react.useCallback(async (email, actionCodeSettings) => {
+         setError(undefined);
+         try {
+-            await auth.updateEmail(user, email, actionCodeSettings);
++            await auth.updateEmail(user, email);
+             setValue(true);
+             return true;
+         }
+@@ -576,17 +576,6 @@
+     return [updateProfile, updating, error];
+ };
+ 
+-const useVerifyBeforeUpdateEmail = (auth$1) => {
+-    const [error, setError] = react.useState();
+-    const [loading, setLoading] = react.useState(false);
+-    const [value, setValue] = react.useState();
+-    const verify = react.useCallback(async (email, actionCodeSettings) => {
+-        setLoading(true);
+-        await auth.verifyBeforeUpdateEmail(auth$1.currentUser, email, actionCodeSettings);
+-    });
+-    return [verify, loading, error];
+-};
+-
+ const useIdToken = (user) => {
+     const [error, setError] = react.useState();
+     const [loading, setLoading] = react.useState(true);
+@@ -620,16 +609,4 @@
+     return [user, loading, error];
+ };
+ 
+-exports.useAuthState = useAuthState;
+-exports.useCreateUserWithEmailAndPassword = useCreateUserWithEmailAndPassword;
+-exports.useIdToken = useIdToken;
+-exports.useIdTokenResult = useIdTokenResult;
+-exports.useSendEmailVerification = useSendEmailVerification;
+-exports.useSendPasswordResetEmail = useSendPasswordResetEmail;
+-exports.useSendSignInLinkToEmail = useSendSignInLinkToEmail;
+-exports.useSignInWithApple = useSignInWithApple;
+-exports.useSignInWithEmailAndPassword = useSignInWithEmailAndPassword;
+-exports.useSignInWithEmailLink = useSignInWithEmailLink;
+-exports.useSignInWithFacebook = useSignInWithFacebook;
+-exports.useSignInWithGithub = useSignInWithGithub;
+-exports.useSignInWithGoogle = useSignInWithGoogle;
+-exports.useSignInWithMicrosoft = useSignInWithMicrosoft;
+-exports.useSignInWithTwitter = useSignInWithTwitter;
+-exports.useSignInWithYahoo = useSignInWithYahoo;
+-exports.useUpdateEmail = useUpdateEmail;
+-exports.useUpdatePassword = useUpdatePassword;
+-exports.useUpdateProfile = useUpdateProfile;
+-exports.useVerifyBeforeUpdateEmail = useVerifyBeforeUpdateEmail;
++Object.keys(auth).forEach(function (k) {
++	if (k !== 'default' && !exports.hasOwnProperty(k)) Object.defineProperty(exports, k, {
++		enumerable: true,
++		get: function () { return auth[k]; }
++	});
++});
