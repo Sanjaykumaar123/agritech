@@ -7,6 +7,8 @@ import Image from 'next/image';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useAuth } from '@/components/auth-provider';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 function GoogleIcon() {
   return (
@@ -21,21 +23,33 @@ function GoogleIcon() {
 
 export default function Home() {
   const { user, loading } = useAuth();
+  const router = useRouter();
 
   const handleSignIn = async () => {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
+      // Let the AuthProvider handle the redirect
     } catch (error) {
       console.error('Error signing in with Google', error);
     }
   };
 
-  if (loading || user) {
-    // AuthProvider will handle redirection, just show a loader
-    return null;
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="mt-4 text-muted-foreground">Loading...</p>
+      </div>
+    );
   }
-  
+
+  // If user is already logged in, AuthProvider will redirect to /dashboard
+  // This page should only be visible when the user is not logged in.
+  if (user) {
+    return null; 
+  }
+
   return (
     <div className="relative min-h-screen w-full">
       <Image

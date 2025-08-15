@@ -6,7 +6,6 @@ import { useAuthState } from 'react-firebase-hooks/auth';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, createContext, useContext, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
-import { Loader2 } from 'lucide-react';
 
 interface AuthContextType {
   user: User | null | undefined;
@@ -24,28 +23,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (loading) return; // Do nothing while loading
+    if (loading) return; // Wait until loading is complete
 
     const isAuthPage = pathname === '/';
     const isDashboardPage = pathname.startsWith('/dashboard');
 
     if (!user && isDashboardPage) {
+      // If user is not logged in and tries to access dashboard, redirect to home
       router.push('/');
-    }
-    if (user && isAuthPage) {
+    } else if (user && isAuthPage) {
+      // If user is logged in and on the home page, redirect to dashboard
       router.push('/dashboard');
     }
   }, [user, loading, router, pathname]);
 
-  if (loading && !pathname.startsWith('/dashboard')) {
-      return (
-        <div className="flex min-h-screen flex-col items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          <p className="mt-4 text-muted-foreground">Loading...</p>
-        </div>
-      );
-  }
-
+  // Children are rendered regardless of loading state to prevent UI flicker
+  // and allow public/protected route handling within the pages themselves.
   return (
     <AuthContext.Provider value={{ user, loading }}>
       {children}
