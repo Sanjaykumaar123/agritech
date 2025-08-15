@@ -5,6 +5,7 @@ import {
   Leaf,
   LineChart,
   MessageCircle,
+  Languages,
 } from 'lucide-react';
 
 export const navLinks = [

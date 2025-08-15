@@ -16,6 +16,11 @@ import {
 } from '@/ai/flows/voice-navigation';
 import { getMarketData, type MarketDataOutput } from '@/ai/flows/get-market-data';
 import { chat, type ChatInput, type ChatOutput } from '@/ai/flows/chatbot';
+import {
+  textToSpeech,
+  type TextToSpeechInput,
+  type TextToSpeechOutput,
+} from '@/ai/flows/text-to-speech';
 
 function fileToGenerativePart(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -121,6 +126,17 @@ export async function chatAction(
     return { message: (result as any).history.at(-1) };
   } catch (e: any) {
     console.error(e);
+    return { error: e.message || 'An unknown error occurred.' };
+  }
+}
+
+export async function textToSpeechAction(
+  input: TextToSpeechInput
+): Promise<TextToSpeechOutput | { error: string }> {
+  try {
+    const result = await textToSpeech(input);
+    return result;
+  } catch (e: any) {
     return { error: e.message || 'An unknown error occurred.' };
   }
 }

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Bot, Loader2, Send, User, Sparkles, AlertCircle } from 'lucide-react';
+import { Bot, Loader2, Send, User, Sparkles, AlertCircle, Volume2, Play } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { chatAction } from '@/lib/actions';
+import { chatAction, textToSpeechAction } from '@/lib/actions';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useToast } from '@/hooks/use-toast';
 
 type MessageContent =
   | { text: string }
@@ -27,7 +28,10 @@ export function ChatbotView() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [audioLoading, setAudioLoading] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   const scrollToBottom = () => {
     setTimeout(() => {
@@ -58,7 +62,6 @@ export function ChatbotView() {
       content: [{ text: input }],
     };
 
-    // Add user message to UI
     const newMessages = [...messages, userMessage];
     setMessages(newMessages);
     setInput('');
@@ -82,11 +85,8 @@ export function ChatbotView() {
         }
 
         const modelMessage = result.message as any;
-
-        // Add the pure model response to history for the next turn
         currentHistory = [...currentHistory, modelMessage];
         
-        // Update UI with model's message part
         const modelUIMessage: Message = {
           role: 'model',
           content: modelMessage.content.filter(
@@ -97,7 +97,6 @@ export function ChatbotView() {
            setMessages(prev => [...prev, modelUIMessage]);
         }
         
-        // Check if there's a tool request
         const toolRequestContent = modelMessage.content.find(
           (c: any) => c.toolRequest
         );
@@ -105,16 +104,12 @@ export function ChatbotView() {
         if (toolRequestContent) {
           needsAnotherTurn = true;
           const { name, input } = toolRequestContent.toolRequest;
-
-          // Call the backend action that corresponds to the tool name
-          // In this simplified example, we assume `chatAction` can handle it
-          // In a real app, you might have separate actions for each tool
           const toolResult = await chatAction({
             history: [
               ...currentHistory,
               {
                 role: 'tool',
-                content: [{ text: `Calling tool ${name}`}], // Placeholder
+                content: [{ text: `Calling tool ${name}`}], 
               },
             ],
           });
@@ -123,7 +118,6 @@ export function ChatbotView() {
           if('error' in toolResult) {
             output = { error: toolResult.error };
           } else {
-            // Find the tool response in the new history
             const toolResponseMessage = (toolResult.message as any).content.find((c:any) => c.toolResponse);
             output = toolResponseMessage?.toolResponse?.output || { error: 'Tool execution failed' };
           }
@@ -143,7 +137,6 @@ export function ChatbotView() {
         }
       }
 
-
     } catch (error) {
       const errorMessage: Message = {
         role: 'model',
@@ -155,23 +148,57 @@ export function ChatbotView() {
     }
   };
 
-  const renderContent = (content: MessageContent) => {
-    if ('text' in content) {
-      return <p>{content.text}</p>;
+  const handlePlayAudio = async (text: string, index: number) => {
+    setAudioLoading(index);
+    try {
+      const result = await textToSpeechAction({ text });
+      if ('error' in result) {
+        toast({
+          variant: 'destructive',
+          title: 'Text-to-Speech Failed',
+          description: result.error,
+        });
+      } else {
+        if (audioRef.current) {
+          audioRef.current.src = result.audio;
+          audioRef.current.play();
+        }
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Audio Playback Error',
+        description: 'Failed to generate or play audio.',
+      });
+    } finally {
+      setAudioLoading(null);
     }
-    if ('toolRequest' in content) {
+  };
+
+
+  const renderContent = (content: MessageContent, index: number, role: string) => {
+    if ('text' in content) {
       return (
-        <div className="text-xs text-muted-foreground p-2 bg-background/50 rounded-md">
-          <p>
-            Calling tool: <strong>{content.toolRequest.name}</strong>
-          </p>
-          <pre className="mt-1 text-xs">
-            {JSON.stringify(content.toolRequest.input, null, 2)}
-          </pre>
+        <div className="flex items-center gap-2">
+          <p>{content.text}</p>
+          {role === 'model' && content.text && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6 shrink-0"
+              onClick={() => handlePlayAudio(content.text, index)}
+              disabled={audioLoading === index}
+            >
+              {audioLoading === index ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Volume2 className="h-4 w-4" />
+              )}
+            </Button>
+          )}
         </div>
       );
     }
-    // We don't render tool responses directly
     return null;
   };
 
@@ -192,9 +219,8 @@ export function ChatbotView() {
             </div>
           )}
           {messages.map((msg, index) => {
-            // Filter out tool responses from being directly rendered
-            const renderableContent = msg.content.filter(c => !('toolResponse' in c));
-            if (renderableContent.length === 0 && msg.role !== 'user') return null;
+            const renderableContent = msg.content.filter(c => !('toolResponse' in c) && !('toolRequest' in c));
+            if (renderableContent.length === 0) return null;
 
             return (
               <div
@@ -218,7 +244,7 @@ export function ChatbotView() {
                   )}
                 >
                   {renderableContent.map((content, i) => (
-                    <div key={i}>{renderContent(content)}</div>
+                    <div key={i}>{renderContent(content, index, msg.role)}</div>
                   ))}
                 </div>
                 {msg.role === 'user' && (
@@ -259,6 +285,7 @@ export function ChatbotView() {
           </Button>
         </form>
       </div>
+      <audio ref={audioRef} className="hidden" />
     </div>
   );
 }
