@@ -5,16 +5,14 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from '@/components/ui/chart';
-import { marketData } from '@/lib/mocks';
+import { type MarketPrice } from '@/services/market-service';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 
 type MarketChartProps = {
-  crop: keyof typeof marketData;
+  data: MarketPrice[];
 };
 
-export function MarketChart({ crop }: MarketChartProps) {
-  const data = marketData[crop].prices;
-
+export function MarketChart({ data }: MarketChartProps) {
   const chartConfig = {
     price: {
       label: 'Price (₹)',

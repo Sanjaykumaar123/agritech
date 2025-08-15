@@ -14,6 +14,7 @@ import {
   type NavigateVoiceInput,
   type NavigateVoiceOutput,
 } from '@/ai/flows/voice-navigation';
+import { getMarketData, type MarketDataOutput } from '@/ai/flows/get-market-data';
 
 function fileToGenerativePart(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -62,6 +63,17 @@ export async function getVoiceNavigationAction(
 ): Promise<NavigateVoiceOutput | { error: string }> {
   try {
     const result = await navigateVoice(input);
+    return result;
+  } catch (e: any) {
+    return { error: e.message || 'An unknown error occurred.' };
+  }
+}
+
+export async function getMarketDataAction(): Promise<
+  MarketDataOutput | { error: string }
+> {
+  try {
+    const result = await getMarketData();
     return result;
   } catch (e: any) {
     return { error: e.message || 'An unknown error occurred.' };

@@ -14,16 +14,35 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { marketData } from '@/lib/mocks';
 import { MarketChart } from './market-chart';
 import type { Metadata } from 'next';
+import { getMarketDataAction } from '@/lib/actions';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertTriangle } from 'lucide-react';
+import { type MarketData } from '@/services/market-service';
 
 export const metadata: Metadata = {
   title: 'KisanMitra | Market Prices',
   description: 'Track real-time market prices for your crops.',
 };
 
-export default function MarketPricesPage() {
+export default async function MarketPricesPage() {
+  const marketDataResult = await getMarketDataAction();
+
+  if ('error' in marketDataResult) {
+    return (
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Failed to load market data</AlertTitle>
+        <AlertDescription>{marketDataResult.error}</AlertDescription>
+      </Alert>
+    );
+  }
+  
+  const marketData = marketDataResult as MarketData;
+  const defaultTab = Object.keys(marketData)[0] || '';
+
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -36,7 +55,7 @@ export default function MarketPricesPage() {
         </p>
       </div>
 
-      <Tabs defaultValue="wheat" className="w-full">
+      <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList>
           {Object.entries(marketData).map(([key, value]) => (
             <TabsTrigger key={key} value={key}>
@@ -57,7 +76,9 @@ export default function MarketPricesPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <MarketChart crop={key as keyof typeof marketData} />
+                  <MarketChart
+                    data={value.prices}
+                  />
                 </CardContent>
               </Card>
               <Card>
