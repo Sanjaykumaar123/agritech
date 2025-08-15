@@ -10,7 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { Message, Part } from '@genkit-ai/googleai';
+import type { Message } from '@genkit-ai/googleai';
 
 const HistoryMessageSchema = z.object({
   role: z.enum(['user', 'model']),
@@ -39,12 +39,12 @@ const chatFlow = ai.defineFlow(
     outputSchema: ChatOutputSchema,
   },
   async (input) => {
-    // Genkit's `Message` type is slightly different from what we'll use in the UI,
-    // so we need to map it.
-    const history = input.history.map((msg) => {
-      const parts: Part[] = msg.content.map((c) => ({ text: c.text }));
-      return new Message({role: msg.role, content: parts});
-    });
+    // The history from the UI is already in a format that `llm.chat()` understands.
+    // We just need to type it correctly.
+    const history: Message[] = input.history.map((msg) => ({
+      role: msg.role,
+      content: msg.content.map(c => ({text: c.text})),
+    }));
 
     const llm = ai.model('googleai/gemini-2.0-flash');
     const { text } = await llm.chat(history, {
